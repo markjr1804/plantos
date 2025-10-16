@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RFID Scanner - plantOS</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .rfid-scanner {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .scanner-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .scanner-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+        
+        .status-indicator.connected {
+            background: #28a745;
+        }
+        
+        .scan-button {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 600;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .scan-button:hover {
+            background: #0056b3;
+        }
+        
+        .scan-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .scan-result {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+        }
+        
+        .scan-result.success {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .scan-result.error {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .tray-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            color: #212529;
+        }
+        
+        .tag-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .simulation-panel {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .simulation-form {
+            display: flex;
+            gap: 12px;
+            align-items: end;
+        }
+        
+        .form-group {
+            flex: 1;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .tray-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        .tray-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .tray-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .tray-item:last-child {
+            border-bottom: none;
+        }
+        
+        .tray-rfid-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-no-tag { background: #f8d7da; color: #721c24; }
+        .status-current { background: #d4edda; color: #155724; }
+        .status-stale { background: #fff3cd; color: #856404; }
+        .status-never-scanned { background: #d1ecf1; color: #0c5460; }
+        
+        @media (max-width: 768px) {
+            .rfid-scanner {
+                padding: 16px;
+            }
+            
+            .tray-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .simulation-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="rfid-scanner">
+        <h1>🏷️ RFID Scanner</h1>
+        
+        <!-- Scanner Status -->
+        <div class="scanner-card">
+            <div class="scanner-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <div>
+                    <div id="statusText">Checking RFID reader status...</div>
+                    <div id="readerInfo" style="font-size: 14px; color: #6c757d;"></div>
+                </div>
+            </div>
+            
+            <button class="scan-button" id="scanButton" disabled>
+                📱 Scan RFID Tag
+            </button>
+        </div>
+        
+        <!-- Simulation Panel (for development) -->
+        <div class="simulation-panel" id="simulationPanel" style="display: none;">
+            <h3>🎭 Simulation Mode</h3>
+            <p>RFID reader is in simulation mode. Use the form below to simulate tag scans.</p>
+            
+            <div class="simulation-form">
+                <div class="form-group">
+                    <label class="form-label" for="simTagId">Tag ID</label>
+                    <input type="text" id="simTagId" class="form-input" placeholder="e.g., SIM_ABC12345" value="SIM_TEST001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="simTrayId">Tray ID (optional)</label>
+                    <input type="number" id="simTrayId" class="form-input" placeholder="Tray ID to associate">
+                </div>
+                <button class="btn btn-primary" onclick="simulateScan()">Simulate Scan</button>
+            </div>
+        </div>
+        
+        <!-- Scan Result -->
+        <div id="scanResult" class="scan-result" style="display: none;">
+            <div id="scanResultContent"></div>
+        </div>
+        
+        <!-- Tray List -->
+        <div class="scanner-card">
+            <h3>Trays with RFID Tags</h3>
+            <div class="tray-list" id="trayList">
+                <div style="text-align: center; padding: 20px; color: #6c757d;">
+                    Loading trays...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rfidStatus = null;
+        let currentScan = null;
+        
+        // Initialize RFID scanner
+        async function initRFIDScanner() {
+            try {
+                await checkRFIDStatus();
+                await loadTrays();
+                
+                // Check status every 30 seconds
+                setInterval(checkRFIDStatus, 30000);
+                
+            } catch (error) {
+                console.error('Failed to initialize RFID scanner:', error);
+                showError('Failed to initialize RFID scanner');
+            }
+        }
+        
+        // Check RFID reader status
+        async function checkRFIDStatus() {
+            try {
+                const response = await fetch('/api/rfid/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    rfidStatus = data.rfid;
+                    updateStatusDisplay();
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                console.error('Failed to check RFID status:', error);
+                updateStatusDisplay({ error: error.message });
+            }
+        }
+        
+        // Update status display
+        function updateStatusDisplay(status = null) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const readerInfo = document.getElementById('readerInfo');
+            const scanButton = document.getElementById('scanButton');
+            const simulationPanel = document.getElementById('simulationPanel');
+            
+            if (status?.error) {
+                indicator.className = 'status-indicator';
+                statusText.textContent = 'RFID Reader Error';
+                readerInfo.textContent = status.error;
+                scanButton.disabled = true;
+                simulationPanel.style.display = 'block';
+                return;
+            }
+            
+            if (rfidStatus) {
+                const isConnected = rfidStatus.isConnected;
+                indicator.className = `status-indicator ${isConnected ? 'connected' : ''}`;
+                statusText.textContent = isConnected ? 'RFID Reader Connected' : 'RFID Reader Disconnected';
+                readerInfo.textContent = `${rfidStatus.readerType} | ${rfidStatus.readersConnected} readers`;
+                
+                if (rfidStatus.readerType === 'simulation') {
+                    scanButton.disabled = false;
+                    scanButton.textContent = '🎭 Simulate Tag Scan';
+                    simulationPanel.style.display = 'block';
+                } else if (isConnected) {
+                    scanButton.disabled = false;
+                    scanButton.textContent = '📱 Scan RFID Tag';
+                    simulationPanel.style.display = 'none';
+                } else {
+                    scanButton.disabled = true;
+                    simulationPanel.style.display = 'block';
+                }
+            }
+        }
+        
+        // Scan RFID tag
+        async function scanTag() {
+            const scanButton = document.getElementById('scanButton');
+            const scanResult = document.getElementById('scanResult');
+            
+            scanButton.disabled = true;
+            scanButton.textContent = 'Scanning...';
+            scanResult.style.display = 'none';
+            
+            try {
+                let response;
+                if (rfidStatus?.readerType === 'simulation') {
+                    // For simulation, generate a random tag ID
+                    const tagId = `SIM_${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+                    response = await fetch('/api/rfid/simulate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tagId })
+                    });
+                } else {
+                    response = await fetch('/api/rfid/read', {
+                        method: 'POST'
+                    });
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentScan = data;
+                    await handleScanResult(data.tagId);
+                } else {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                console.error('Scan failed:', error);
+                showError(`Scan failed: ${error.message}`);
+            } finally {
+                scanButton.disabled = false;
+                scanButton.textContent = rfidStatus?.readerType === 'simulation' ? '🎭 Simulate Tag Scan' : '📱 Scan RFID Tag';
+            }
+        }
+        
+        // Simulate scan with specific parameters
+        async function simulateScan() {
+            const tagId = document.getElementById('simTagId').value.trim();
+            const trayId = document.getElementById('simTrayId').value.trim();
+            
+            if (!tagId) {
+                showError('Please enter a tag ID');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/rfid/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        tagId,
+                        trayId: trayId ? parseInt(trayId) : null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentScan = data.result;
+                    await handleScanResult(tagId);
+                } else {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                console.error('Simulation failed:', error);
+                showError(`Simulation failed: ${error.message}`);
+            }
+        }
+        
+        // Handle scan result
+        async function handleScanResult(tagId) {
+            try {
+                // Get tray information for this tag
+                const response = await fetch(`/api/rfid/tray/${tagId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    showTrayInfo(data.tray, tagId);
+                } else {
+                    showUnassociatedTag(tagId);
+                }
+                
+                // Refresh tray list
+                await loadTrays();
+                
+            } catch (error) {
+                console.error('Failed to get tray info:', error);
+                showError(`Failed to get tray information: ${error.message}`);
+            }
+        }
+        
+        // Show tray information
+        function showTrayInfo(tray, tagId) {
+            const scanResult = document.getElementById('scanResult');
+            const scanResultContent = document.getElementById('scanResultContent');
+            
+            scanResultContent.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 24px;">✅</div>
+                    <div>
+                        <h3 style="margin: 0; color: #28a745;">Tag Scanned Successfully</h3>
+                        <div style="color: #6c757d; font-size: 14px;">Tag ID: ${tagId}</div>
+                    </div>
+                </div>
+                
+                <div class="tray-info">
+                    <div class="info-item">
+                        <div class="info-label">Tray ID</div>
+                        <div class="info-value">#${tray.tray_id}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">System</div>
+                        <div class="info-value">${tray.system_name || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Seed Product</div>
+                        <div class="info-value">${tray.seed_product_name || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Tray Date</div>
+                        <div class="info-value">${new Date(tray.tray_date).toLocaleDateString()}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Target Harvest</div>
+                        <div class="info-value">${tray.target_harvest_date ? new Date(tray.target_harvest_date).toLocaleDateString() : 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Last Scanned</div>
+                        <div class="info-value">${tray.rfid_last_scanned ? new Date(tray.rfid_last_scanned).toLocaleString() : 'Never'}</div>
+                    </div>
+                </div>
+                
+                <div class="tag-actions">
+                    <button class="btn btn-primary" onclick="viewTrayDetails(${tray.tray_id})">View Details</button>
+                    <button class="btn btn-danger" onclick="disassociateTag('${tagId}')">Remove Tag</button>
+                </div>
+            `;
+            
+            scanResult.className = 'scan-result success';
+            scanResult.style.display = 'block';
+        }
+        
+        // Show unassociated tag
+        function showUnassociatedTag(tagId) {
+            const scanResult = document.getElementById('scanResult');
+            const scanResultContent = document.getElementById('scanResultContent');
+            
+            scanResultContent.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 24px;">❓</div>
+                    <div>
+                        <h3 style="margin: 0; color: #ffc107;">Unassociated Tag</h3>
+                        <div style="color: #6c757d; font-size: 14px;">Tag ID: ${tagId}</div>
+                    </div>
+                </div>
+                
+                <p>This RFID tag is not associated with any tray. You can associate it with an existing tray.</p>
+                
+                <div class="tag-actions">
+                    <button class="btn btn-primary" onclick="showAssociateDialog('${tagId}')">Associate with Tray</button>
+                </div>
+            `;
+            
+            scanResult.className = 'scan-result error';
+            scanResult.style.display = 'block';
+        }
+        
+        // Show error message
+        function showError(message) {
+            const scanResult = document.getElementById('scanResult');
+            const scanResultContent = document.getElementById('scanResultContent');
+            
+            scanResultContent.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="font-size: 24px;">❌</div>
+                    <div>
+                        <h3 style="margin: 0; color: #dc3545;">Error</h3>
+                        <div style="color: #6c757d;">${message}</div>
+                    </div>
+                </div>
+            `;
+            
+            scanResult.className = 'scan-result error';
+            scanResult.style.display = 'block';
+        }
+        
+        // Load trays with RFID status
+        async function loadTrays() {
+            try {
+                const response = await fetch('/api/rfid/trays');
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayTrays(data.trays);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                console.error('Failed to load trays:', error);
+                document.getElementById('trayList').innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #dc3545;">
+                        Failed to load trays: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Display trays
+        function displayTrays(trays) {
+            const trayList = document.getElementById('trayList');
+            
+            if (trays.length === 0) {
+                trayList.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #6c757d;">
+                        No trays with RFID tags found
+                    </div>
+                `;
+                return;
+            }
+            
+            trayList.innerHTML = trays.map(tray => `
+                <div class="tray-item" onclick="selectTray(${tray.tray_id})">
+                    <div style="display: flex; justify-content: between; align-items: center; gap: 12px;">
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600;">Tray #${tray.tray_id}</div>
+                            <div style="font-size: 14px; color: #6c757d;">
+                                ${tray.system_name} • ${tray.seed_product_name}
+                            </div>
+                            <div style="font-size: 12px; color: #6c757d; margin-top: 4px;">
+                                ${tray.rfid_tag_id ? `Tag: ${tray.rfid_tag_id}` : 'No RFID tag'}
+                            </div>
+                        </div>
+                        <div class="tray-rfid-status status-${tray.rfid_status?.toLowerCase().replace(' ', '-') || 'no-tag'}">
+                            ${tray.rfid_status || 'No Tag'}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Disassociate tag from tray
+        async function disassociateTag(tagId) {
+            if (!confirm(`Are you sure you want to remove RFID tag ${tagId} from its tray?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/rfid/associate/${tagId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccess(`Tag ${tagId} removed from tray`);
+                    document.getElementById('scanResult').style.display = 'none';
+                    await loadTrays();
+                } else {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                console.error('Failed to disassociate tag:', error);
+                showError(`Failed to remove tag: ${error.message}`);
+            }
+        }
+        
+        // Show associate dialog (simplified for demo)
+        function showAssociateDialog(tagId) {
+            const trayId = prompt(`Enter tray ID to associate with tag ${tagId}:`);
+            if (trayId) {
+                associateTag(tagId, parseInt(trayId));
+            }
+        }
+        
+        // Associate tag with tray
+        async function associateTag(tagId, trayId) {
+            try {
+                const response = await fetch('/api/rfid/associate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tagId, trayId })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccess(`Tag ${tagId} associated with tray ${trayId}`);
+                    document.getElementById('scanResult').style.display = 'none';
+                    await loadTrays();
+                } else {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                console.error('Failed to associate tag:', error);
+                showError(`Failed to associate tag: ${error.message}`);
+            }
+        }
+        
+        // Show success message
+        function showSuccess(message) {
+            alert(message); // Simplified for demo
+        }
+        
+        // View tray details (placeholder)
+        function viewTrayDetails(trayId) {
+            window.location.href = `/?view=tray&id=${trayId}`;
+        }
+        
+        // Select tray (placeholder)
+        function selectTray(trayId) {
+            console.log('Selected tray:', trayId);
+        }
+        
+        // Event listeners
+        document.getElementById('scanButton').addEventListener('click', scanTag);
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initRFIDScanner);
+    </script>
+</body>
+</html>

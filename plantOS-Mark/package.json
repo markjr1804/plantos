@@ -1,0 +1,27 @@
+{
+  "name": "plantos-project",
+  "version": "1.0.0",
+  "description": "Plantos application with PostgreSQL backend and Docker setup",
+  "main": "index.js",
+  "scripts": {
+    "install:backend": "cd backend && npm install",
+    "start:backend": "cd backend && npm start",
+    "dev:backend": "cd backend && npm run dev",
+    "docker:build": "docker build -f docker/Dockerfile -t plantos-backend .",
+    "docker:run": "docker run -p 3000:3000 plantos-backend",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:dev": "docker-compose -f docker-compose.dev.yml up -d",
+    "docker:dev:down": "docker-compose -f docker-compose.dev.yml down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:clean": "docker-compose down -v --remove-orphans",
+    "setup": "npm run install:backend && npm run docker:up",
+    "dev": "npm run docker:dev"
+  },
+  "keywords": ["postgresql", "backend", "api", "docker"],
+  "author": "Your Name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

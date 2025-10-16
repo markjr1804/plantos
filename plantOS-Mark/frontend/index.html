@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>plantOS Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-seedling"></i> plantOS</h2>
+                <p>Microgreens Management</p>
+            </div>
+            
+            <div class="nav-section">
+                <h3>Systems</h3>
+                <ul class="nav-list">
+                    <li><a href="#" data-page="systems-dashboard"><i class="fas fa-server"></i> Systems Dashboard</a></li>
+                    <li><a href="#" data-page="ready-to-harvest"><i class="fas fa-clock"></i> Ready to Harvest</a></li>
+                </ul>
+            </div>
+            
+                <div class="nav-section">
+                    <h3>Sales</h3>
+                    <ul class="nav-list">
+                        <li><a href="#" data-page="sales-dashboard"><i class="fas fa-chart-line"></i> Sales Dashboard</a></li>
+                        <li><a href="#" data-page="orders"><i class="fas fa-shopping-cart"></i> Orders</a></li>
+                        <li><a href="#" data-page="fulfilled-orders"><i class="fas fa-check-circle"></i> Fulfilled Orders</a></li>
+                        <li><a href="#" data-table="demand_analysis"><i class="fas fa-chart-bar"></i> Demand Analysis</a></li>
+                    </ul>
+                </div>
+            
+                <div class="nav-section">
+                    <h3>Analytics</h3>
+                    <ul class="nav-list">
+                        <li><a href="#" data-page="medium-usage-dashboard"><i class="fas fa-chart-pie"></i> Medium Usage</a></li>
+                        <li><a href="#" data-page="waste-analytics"><i class="fas fa-trash"></i> Waste Analytics</a></li>
+                        <li><a href="#" data-page="live-data"><i class="fas fa-pulse"></i> Live Data</a></li>
+                    </ul>
+                </div>
+            
+            <div class="nav-section">
+                <h3>Inventory</h3>
+                <ul class="nav-list">
+                    <li><a href="#" data-page="inventory-dashboard"><i class="fas fa-warehouse"></i> Inventory Dashboard</a></li>
+                </ul>
+            </div>
+            
+            <div class="nav-section">
+                <h3>Mobile Tools</h3>
+                <ul class="nav-list">
+                    <li><a href="#" onclick="openMobileScanner()"><i class="fas fa-mobile-alt"></i> NFC Tray Scanner</a></li>
+                    <li><a href="#" onclick="showQRCode()"><i class="fas fa-qrcode"></i> Show QR Code</a></li>
+                </ul>
+            </div>
+            
+            <div class="nav-section">
+                <h3>Core Data</h3>
+                <ul class="nav-list">
+                    <li><a href="#" data-table="suppliers"><i class="fas fa-truck"></i> Suppliers</a></li>
+                        <li><a href="#" data-table="seed_products"><i class="fas fa-seedling"></i> Seeds</a></li>
+                    <li><a href="#" data-table="grow_mediums"><i class="fas fa-layer-group"></i> Grow Mediums</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="pageSubtitle">Select a table to get started</p>
+                </div>
+            <div class="header-right">
+                <a href="/order" class="btn btn-secondary" target="_blank" style="margin-right: 1rem;">
+                    <i class="fas fa-shopping-cart"></i> Customer Order Page
+                </a>
+                <div class="status-indicator" id="statusIndicator">
+                    <i class="fas fa-circle"></i>
+                    <span>Ready</span>
+                </div>
+            </div>
+            </header>
+
+            <!-- Toolbar -->
+            <div class="toolbar" id="toolbar" style="display: none;">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn" onclick="openAddModal()">
+                        <i class="fas fa-plus"></i> Add New
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn" onclick="refreshData()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                    <button class="btn btn-secondary" id="exportBtn" onclick="exportData()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+                
+                <div class="toolbar-right">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Search...">
+                    </div>
+                    <div class="bulk-actions" id="bulkActions" style="display: none;">
+                        <span class="selected-count" id="selectedCount">0 selected</span>
+                        <button class="btn btn-danger" onclick="bulkDelete()">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <div class="table-container" id="tableContainer">
+                    <div class="table-header" id="tableHeader">
+                        <div class="table-info" id="tableInfo"></div>
+                        <div class="table-actions">
+                            <button class="btn btn-sm btn-outline" onclick="toggleSelectMode()">
+                                <i class="fas fa-check-square"></i> Select
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-wrapper">
+                        <table id="dataTable">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pagination" id="pagination" style="display: none;">
+                    <button class="btn btn-sm" id="prevPage" onclick="changePage(-1)">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <span id="pageInfo">Page 1 of 1</span>
+                    <button class="btn btn-sm" id="nextPage" onclick="changePage(1)">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add New Item</h3>
+                <button class="modal-close" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm" onsubmit="event.preventDefault(); saveItem().catch(console.error);">
+                    <div id="formFields"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-danger" id="deleteButton" onclick="deleteItem()" style="display: none;">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+                <button type="submit" class="btn btn-primary" form="addForm">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile RFID Scanner - plantOS</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .mobile-scanner {
+            max-width: 100%;
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+            background: #f8f9fa;
+        }
+        
+        .scanner-header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .scanner-methods {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .scan-method {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .scan-method:hover {
+            border-color: #007bff;
+            transform: translateY(-2px);
+        }
+        
+        .scan-method.active {
+            border-color: #007bff;
+            background: #f8f9ff;
+        }
+        
+        .method-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .method-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .method-desc {
+            font-size: 14px;
+            color: #6c757d;
+        }
+        
+        .nfc-scanner {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .nfc-scanner.active {
+            display: block;
+        }
+        
+        .nfc-button {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 600;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+        
+        .nfc-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .nfc-status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        
+        .status-ready { background: #d4edda; color: #155724; }
+        .status-scanning { background: #fff3cd; color: #856404; }
+        .status-error { background: #f8d7da; color: #721c24; }
+        
+        .qr-scanner {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .qr-scanner.active {
+            display: block;
+        }
+        
+        #qr-reader {
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        
+        .manual-entry {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .manual-entry.active {
+            display: block;
+        }
+        
+        .input-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .scan-result {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .scan-result.active {
+            display: block;
+        }
+        
+        .result-success {
+            border-left: 4px solid #28a745;
+        }
+        
+        .result-error {
+            border-left: 4px solid #dc3545;
+        }
+        
+        .tray-info {
+            display: grid;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .info-label {
+            font-weight: 500;
+            color: #6c757d;
+        }
+        
+        .info-value {
+            color: #212529;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .recent-scans {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .scan-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .scan-item:last-child {
+            border-bottom: none;
+        }
+        
+        .scan-time {
+            font-size: 14px;
+            color: #6c757d;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-scanner {
+                padding: 12px;
+            }
+            
+            .scanner-header {
+                padding: 16px;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-scanner">
+        <div class="scanner-header">
+            <h1>📱 Mobile RFID Scanner</h1>
+            <p>Scan RFID tags on your trays using your phone</p>
+        </div>
+        
+        <!-- Scan Method Selection -->
+        <div class="scanner-methods">
+            <div class="scan-method" onclick="selectMethod('nfc')">
+                <div class="method-icon">📡</div>
+                <div class="method-title">NFC Scan</div>
+                <div class="method-desc">Tap your phone to the RFID tag</div>
+            </div>
+            
+            <div class="scan-method" onclick="selectMethod('qr')">
+                <div class="method-icon">📷</div>
+                <div class="method-title">QR Code</div>
+                <div class="method-desc">Scan QR code on the tag</div>
+            </div>
+            
+            <div class="scan-method" onclick="selectMethod('manual')">
+                <div class="method-icon">✏️</div>
+                <div class="method-title">Manual Entry</div>
+                <div class="method-desc">Type in the tag ID</div>
+            </div>
+        </div>
+        
+        <!-- NFC Scanner -->
+        <div class="nfc-scanner" id="nfcScanner">
+            <h3>📡 NFC Tag Scanner</h3>
+            <button class="nfc-button" id="nfcButton" onclick="startNFCScan()">
+                Start NFC Scan
+            </button>
+            <div class="nfc-status" id="nfcStatus">
+                Ready to scan NFC tags
+            </div>
+        </div>
+        
+        <!-- QR Code Scanner -->
+        <div class="qr-scanner" id="qrScanner">
+            <h3>📷 QR Code Scanner</h3>
+            <div id="qr-reader"></div>
+            <button class="btn btn-secondary" onclick="stopQRScan()">
+                Stop Camera
+            </button>
+        </div>
+        
+        <!-- Manual Entry -->
+        <div class="manual-entry" id="manualEntry">
+            <h3>✏️ Manual Tag Entry</h3>
+            <div class="input-group">
+                <label class="form-label" for="tagId">RFID Tag ID</label>
+                <input type="text" id="tagId" class="form-input" placeholder="Enter tag ID (e.g., 04A1234567890)">
+            </div>
+            <button class="btn btn-primary" onclick="scanManualTag()">
+                Scan Tag
+            </button>
+        </div>
+        
+        <!-- Scan Result -->
+        <div class="scan-result" id="scanResult">
+            <div id="scanResultContent"></div>
+        </div>
+        
+        <!-- Recent Scans -->
+        <div class="recent-scans">
+            <h3>🕒 Recent Scans</h3>
+            <div id="recentScansList">
+                <div style="text-align: center; color: #6c757d; padding: 20px;">
+                    No recent scans
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        let currentMethod = null;
+        let nfcReader = null;
+        let qrScanner = null;
+        let recentScans = JSON.parse(localStorage.getItem('recentScans') || '[]');
+        
+        // Initialize the mobile scanner
+        function initMobileScanner() {
+            updateRecentScans();
+            
+            // Check NFC support
+            if ('NDEFReader' in window) {
+                document.querySelector('[onclick="selectMethod(\'nfc\')"] .method-desc').textContent = 
+                    'Tap your phone to the RFID tag (Supported)';
+            } else {
+                document.querySelector('[onclick="selectMethod(\'nfc\')"] .method-desc').textContent = 
+                    'NFC not supported on this device';
+                document.querySelector('[onclick="selectMethod(\'nfc\')"]').style.opacity = '0.6';
+            }
+        }
+        
+        // Select scan method
+        function selectMethod(method) {
+            // Reset all methods
+            document.querySelectorAll('.scan-method').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nfc-scanner, .qr-scanner, .manual-entry').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            // Activate selected method
+            event.currentTarget.classList.add('active');
+            currentMethod = method;
+            
+            switch(method) {
+                case 'nfc':
+                    document.getElementById('nfcScanner').classList.add('active');
+                    break;
+                case 'qr':
+                    document.getElementById('qrScanner').classList.add('active');
+                    initQRScanner();
+                    break;
+                case 'manual':
+                    document.getElementById('manualEntry').classList.add('active');
+                    document.getElementById('tagId').focus();
+                    break;
+            }
+        }
+        
+        // NFC Scanning
+        async function startNFCScan() {
+            if (!('NDEFReader' in window)) {
+                showNFCStatus('NFC not supported on this device', 'error');
+                return;
+            }
+            
+            try {
+                showNFCStatus('Scanning for NFC tags...', 'scanning');
+                document.getElementById('nfcButton').disabled = true;
+                
+                nfcReader = new NDEFReader();
+                
+                nfcReader.addEventListener('reading', async (event) => {
+                    const tagId = event.serialNumber;
+                    showNFCStatus('Tag detected!', 'ready');
+                    await handleRFIDScan(tagId);
+                });
+                
+                nfcReader.addEventListener('readingerror', (event) => {
+                    showNFCStatus('NFC read error', 'error');
+                });
+                
+                await nfcReader.scan();
+                showNFCStatus('Ready - tap phone to RFID tag', 'ready');
+                
+            } catch (error) {
+                console.error('NFC error:', error);
+                showNFCStatus('NFC error: ' + error.message, 'error');
+            } finally {
+                document.getElementById('nfcButton').disabled = false;
+            }
+        }
+        
+        function showNFCStatus(message, type) {
+            const status = document.getElementById('nfcStatus');
+            status.textContent = message;
+            status.className = `nfc-status status-${type}`;
+        }
+        
+        // QR Code Scanning
+        function initQRScanner() {
+            if (qrScanner) {
+                qrScanner.clear();
+            }
+            
+            qrScanner = new Html5QrcodeScanner("qr-reader", {
+                qrbox: { width: 250, height: 250 },
+                fps: 10
+            });
+            
+            qrScanner.render(async (qrCodeMessage) => {
+                console.log('QR Code detected:', qrCodeMessage);
+                await handleRFIDScan(qrCodeMessage);
+                qrScanner.clear();
+            }, (error) => {
+                // QR scan error - ignore
+            });
+        }
+        
+        function stopQRScan() {
+            if (qrScanner) {
+                qrScanner.clear();
+                qrScanner = null;
+            }
+        }
+        
+        // Manual Entry
+        function scanManualTag() {
+            const tagId = document.getElementById('tagId').value.trim();
+            if (!tagId) {
+                alert('Please enter a tag ID');
+                return;
+            }
+            handleRFIDScan(tagId);
+        }
+        
+        // Handle RFID scan (common for all methods)
+        async function handleRFIDScan(tagId) {
+            try {
+                showScanResult('Scanning...', 'scanning');
+                
+                // Get tray information for this tag
+                const response = await fetch(`/api/rfid/tray/${tagId}`);
+                const data = await response.json();
+                
+                // Add to recent scans
+                addRecentScan(tagId, data.success);
+                
+                if (data.success) {
+                    showTrayInfo(data.tray, tagId);
+                } else {
+                    showUnassociatedTag(tagId);
+                }
+                
+            } catch (error) {
+                console.error('Scan failed:', error);
+                showScanResult(`Scan failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Show scan result
+        function showScanResult(content, type) {
+            const result = document.getElementById('scanResult');
+            const resultContent = document.getElementById('scanResultContent');
+            
+            resultContent.innerHTML = content;
+            result.className = `scan-result active result-${type}`;
+        }
+        
+        // Show tray information
+        function showTrayInfo(tray, tagId) {
+            const content = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 24px;">✅</div>
+                    <div>
+                        <h3 style="margin: 0; color: #28a745;">Tag Scanned Successfully</h3>
+                        <div style="color: #6c757d; font-size: 14px;">Tag ID: ${tagId}</div>
+                    </div>
+                </div>
+                
+                <div class="tray-info">
+                    <div class="info-item">
+                        <span class="info-label">Tray ID</span>
+                        <span class="info-value">#${tray.tray_id}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">System</span>
+                        <span class="info-value">${tray.system_name || 'N/A'}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Seed Product</span>
+                        <span class="info-value">${tray.seed_product_name || 'N/A'}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Tray Date</span>
+                        <span class="info-value">${new Date(tray.tray_date).toLocaleDateString()}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Target Harvest</span>
+                        <span class="info-value">${tray.target_harvest_date ? new Date(tray.target_harvest_date).toLocaleDateString() : 'N/A'}</span>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="viewTrayDetails(${tray.tray_id})">
+                        View Details
+                    </button>
+                    <button class="btn btn-secondary" onclick="associateTag('${tagId}')">
+                        Associate Tag
+                    </button>
+                </div>
+            `;
+            
+            showScanResult(content, 'success');
+        }
+        
+        // Show unassociated tag
+        function showUnassociatedTag(tagId) {
+            const content = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 24px;">❓</div>
+                    <div>
+                        <h3 style="margin: 0; color: #ffc107;">Unassociated Tag</h3>
+                        <div style="color: #6c757d; font-size: 14px;">Tag ID: ${tagId}</div>
+                    </div>
+                </div>
+                
+                <p>This RFID tag is not associated with any tray.</p>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="associateTag('${tagId}')">
+                        Associate with Tray
+                    </button>
+                    <button class="btn btn-secondary" onclick="createNewTray('${tagId}')">
+                        Create New Tray
+                    </button>
+                </div>
+            `;
+            
+            showScanResult(content, 'error');
+        }
+        
+        // Associate tag with tray
+        function associateTag(tagId) {
+            const trayId = prompt(`Enter tray ID to associate with tag ${tagId}:`);
+            if (trayId) {
+                fetch('/api/rfid/associate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tagId, trayId: parseInt(trayId) })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(`Tag ${tagId} associated with tray ${trayId}`);
+                        document.getElementById('scanResult').classList.remove('active');
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                })
+                .catch(error => {
+                    alert(`Error: ${error.message}`);
+                });
+            }
+        }
+        
+        // Create new tray
+        function createNewTray(tagId) {
+            if (confirm(`Create a new tray and associate it with tag ${tagId}?`)) {
+                // Redirect to main app to create tray
+                window.location.href = `/?create=tray&tagId=${tagId}`;
+            }
+        }
+        
+        // View tray details
+        function viewTrayDetails(trayId) {
+            window.location.href = `/?view=tray&id=${trayId}`;
+        }
+        
+        // Recent scans management
+        function addRecentScan(tagId, success) {
+            const scan = {
+                tagId,
+                success,
+                timestamp: new Date().toISOString(),
+                time: new Date().toLocaleTimeString()
+            };
+            
+            recentScans.unshift(scan);
+            recentScans = recentScans.slice(0, 10); // Keep last 10 scans
+            localStorage.setItem('recentScans', JSON.stringify(recentScans));
+            updateRecentScans();
+        }
+        
+        function updateRecentScans() {
+            const list = document.getElementById('recentScansList');
+            
+            if (recentScans.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 20px;">No recent scans</div>';
+                return;
+            }
+            
+            list.innerHTML = recentScans.map(scan => `
+                <div class="scan-item" onclick="handleRFIDScan('${scan.tagId}')">
+                    <div>
+                        <div style="font-weight: 500;">Tag: ${scan.tagId}</div>
+                        <div style="font-size: 12px; color: ${scan.success ? '#28a745' : '#dc3545'};">
+                            ${scan.success ? 'Associated' : 'Unassociated'}
+                        </div>
+                    </div>
+                    <div class="scan-time">${scan.time}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initMobileScanner);
+        
+        // Handle page visibility change (pause/resume scanning)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopQRScan();
+            }
+        });
+    </script>
+</body>
+</html>

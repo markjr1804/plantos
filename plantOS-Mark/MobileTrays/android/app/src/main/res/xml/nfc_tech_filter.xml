@@ -1,0 +1,9 @@
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+  <tech-list>
+    <tech>android.nfc.tech.NfcA</tech>
+    <tech>android.nfc.tech.MifareUltralight</tech>
+    <tech>android.nfc.tech.Ndef</tech>
+    <tech>android.nfc.tech.NfcF</tech>
+    <tech>android.nfc.tech.NfcB</tech>
+  </tech-list>
+</resources>
